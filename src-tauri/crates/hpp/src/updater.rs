@@ -480,12 +480,14 @@ mod tests {
         let updater = Updater::open(dir.path().into()).unwrap();
         assert!(updater.policy().check_on_startup && updater.policy().auto_install);
         let state = updater.state();
-        assert_eq!(state.subscriptions.len(), 1);
+        // 预置订阅 + 测试里保存的虚构列表
+        assert_eq!(state.subscriptions.len(), 2);
+        assert_eq!(state.subscriptions[0].id, "integrated-bundled");
         assert_eq!(
-            state.subscriptions[0].location,
+            state.subscriptions[1].location,
             "https://list.example/index.json"
         );
-        assert_eq!(state.subscriptions[0].name, "虚构列表");
+        assert_eq!(state.subscriptions[1].name, "虚构列表");
         // A wall-clock rollback must not bypass a persisted automatic cooldown.
         assert!(!updater
             .reserve(
@@ -520,7 +522,13 @@ mod tests {
             )
             .unwrap());
         updater
-            .subscription_remove(&state.subscriptions[0].id)
+            .subscription_remove(&state.subscriptions[1].id)
+            .unwrap();
+        // 用户移除手动订阅后，预置订阅保留（手动删预置的才不复活）
+        assert_eq!(updater.state().subscriptions.len(), 1);
+        assert_eq!(updater.state().subscriptions[0].id, "integrated-bundled");
+        updater
+            .subscription_remove(&updater.state().subscriptions[0].id)
             .unwrap();
         assert!(updater.state().subscriptions.is_empty());
     }
