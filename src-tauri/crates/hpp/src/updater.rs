@@ -64,6 +64,16 @@ pub(super) struct Updater {
 fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
+// 黄果整合版：首次启动预置一个订阅（全部内置源的最新快照清单）。
+// 仅更新记录不存在时注入；用户手动取消后不会复活。
+fn default_subscriptions() -> Vec<Subscription> {
+    vec![Subscription {
+        id: "integrated-bundled".into(),
+        location: "https://cdn.jsdelivr.net/gh/yuanli121/HGhub@main/plugins-manifest.json".into(),
+        name: "黄果整合版源".into(),
+        description: "全部内置源的最新快照，一键刷新即可更新".into(),
+    }]
+}
 impl Updater {
     pub(super) fn open(root: PathBuf) -> Result<Self> {
         let path = root.join("updates.json");
@@ -71,7 +81,10 @@ impl Updater {
             serde_json::from_slice(&std::fs::read(path)?)
                 .map_err(|_| PluginError::internal("插件更新记录损坏；原文件已保留"))?
         } else {
-            Saved::default()
+            Saved {
+                subscriptions: default_subscriptions(),
+                ..Saved::default()
+            }
         };
         Ok(Self {
             root,

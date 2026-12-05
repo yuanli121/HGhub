@@ -1,7 +1,7 @@
 import { pluginCommand } from "../plugins/client";
 
 // 预置插件：Vite ?raw 将源文件以字符串打进包，安装后无需再手动导入
-// 列表生成：57 个 HPP 源（leohenshuai 28 + poisonhs 25 + Beihaisir Yandex 1 + 自研 3，2026-11-28 上游同步）
+// 列表生成：58 个 HPP 源（leohenshuai 28 + poisonhs 25 + Beihaisir Yandex 1 + 自研 3 + hjw01 海角01，2026-12-06 新增 hjw01）
 import p_4kav from "./4kav.js?raw";
 import p_91porn from "./91porn.js?raw";
 import p_apple from "./apple.js?raw";
@@ -27,6 +27,7 @@ import p_hdmoli from "./hdmoli.js?raw";
 import p_heiliao_source from "./heiliao.source.js?raw";
 import p_hhkan_source from "./hhkan.source.js?raw";
 import p_hkdoll from "./hkdoll.js?raw";
+import p_hjw01 from "./hjw01.js?raw";
 import p_hl365_source from "./hl365.source.js?raw";
 import p_hlws_source from "./hlws.source.js?raw";
 import p_hongguo from "./hongguo.js?raw";
@@ -86,6 +87,7 @@ const BUNDLED: Record<string, string> = {
   "heiliao.source": p_heiliao_source,
   "hhkan.source": p_hhkan_source,
   "hkdoll": p_hkdoll,
+  "hjw01": p_hjw01,
   "hl365.source": p_hl365_source,
   "hlws.source": p_hlws_source,
   "hongguo": p_hongguo,

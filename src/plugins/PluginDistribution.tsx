@@ -50,8 +50,26 @@ export default function PluginDistribution({ plugins, reload }: { plugins: Insta
     const result = await request<{ items: Outcome[] }>("distribution.apply", { token: preview.token, selected, allowDowngrade: downgrade, installOnly });
     token.current = null; setPreview(null); setReport(result.items); setUpdates([]); await reload();
   });
+  // 一键刷新全部订阅：逐个拉取清单 → 只应用「有新版本或尚未安装」的条目 → 汇总结果
+  const refreshAll = () => run(async () => {
+    if (!host.updates.subscriptions.length) { setError("没有可用的插件订阅"); return; }
+    setReport([]); setUpdates([]); setPreview(null);
+    const outcomes: Outcome[] = [];
+    for (const sub of host.updates.subscriptions) {
+      const p = await request<Preview>("subscriptions.refresh", { id: sub.id });
+      const updatable = p.items.filter(i => !i.error && newer(i.version, i.installedVersion));
+      if (!updatable.length) continue;
+      const result = await request<{ items: Outcome[] }>("distribution.apply", {
+        token: p.token, selected: updatable.map(i => i.key), allowDowngrade: false, installOnly: false,
+      });
+      outcomes.push(...result.items);
+    }
+    await host.refreshUpdates();
+    setReport(outcomes);
+    await reload();
+  });
   return <div className="plugin-distribution-grid">
-    <section className="hpp-subscriptions" aria-label="插件订阅"><div className="hpp-section-title"><h2>插件订阅</h2><span>{host.updates.subscriptions.length} 个列表</span></div>
+    <section className="hpp-subscriptions" aria-label="插件订阅"><div className="hpp-section-title"><h2>插件订阅</h2><span>{host.updates.subscriptions.length} 个列表</span><button className="primary" disabled={busy || !host.updates.subscriptions.length} onClick={() => void refreshAll()}>一键刷新全部源</button></div>
       {host.updates.subscriptions.length ? host.updates.subscriptions.map(subscription => <div className="hpp-subscription" key={subscription.id}><div><strong>{subscription.name}</strong><small>{subscription.location}</small>{subscription.description && <p>{subscription.description}</p>}</div>
         <button disabled={busy} onClick={() => void run(async () => { setUpdates([]); setReport([]); replacePreview(await request<Preview>("subscriptions.refresh", { id: subscription.id }), true); })}>刷新订阅 · {subscription.name}</button>
         <button disabled={busy} onClick={() => void run(async () => { await request("subscriptions.remove", { id: subscription.id }); await host.refreshUpdates(); })}>取消订阅 · {subscription.name}</button></div>) : <p className="hpp-muted">读取远程插件列表后，可将其保存为订阅。刷新后勾选新增插件或更新。</p>}
