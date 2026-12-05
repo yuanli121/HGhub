@@ -69,7 +69,7 @@ fn hash(bytes: &[u8]) -> String {
 fn default_subscriptions() -> Vec<Subscription> {
     vec![Subscription {
         id: "integrated-bundled".into(),
-        location: "https://cdn.jsdelivr.net/gh/yuanli121/HGhub@main/plugins-manifest.json".into(),
+        location: "https://raw.githubusercontent.com/yuanli121/HGhub/main/plugins-manifest.json".into(),
         name: "黄果整合版源".into(),
         description: "全部内置源的最新快照，一键刷新即可更新".into(),
     }]
