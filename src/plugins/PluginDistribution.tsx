@@ -50,7 +50,7 @@ export default function PluginDistribution({ plugins, reload }: { plugins: Insta
     const result = await request<{ items: Outcome[] }>("distribution.apply", { token: preview.token, selected, allowDowngrade: downgrade, installOnly });
     token.current = null; setPreview(null); setReport(result.items); setUpdates([]); await reload();
   });
-  // 一键刷新全部订阅：逐个拉取清单 → 只应用「有新版本或尚未安装」的条目 → 汇总结果
+  // 一键刷新全部订阅：逐个拉取清单 → 只应用「有新版本或尚未安装」的条目 → 失败的再重试一轮 → 汇总结果
   const refreshAll = () => run(async () => {
     if (!host.updates.subscriptions.length) { setError("没有可用的插件订阅"); return; }
     setReport([]); setUpdates([]); setPreview(null);
@@ -63,6 +63,22 @@ export default function PluginDistribution({ plugins, reload }: { plugins: Insta
         token: p.token, selected: updatable.map(i => i.key), allowDowngrade: false, installOnly: false,
       });
       outcomes.push(...result.items);
+      // 网络抖动重试一轮：仅重拉失败的新条目，成功记录保留
+      const failed = result.items.filter(i => i.error || (i.plugin && i.plugin.error));
+      if (failed.length) {
+        const retryPreview = await request<Preview>("subscriptions.refresh", { id: sub.id });
+        const retryable = retryPreview.items.filter(i => !i.error && failed.some(f => f.id === i.id));
+        if (retryable.length) {
+          const retryResult = await request<{ items: Outcome[] }>("distribution.apply", {
+            token: retryPreview.token, selected: retryable.map(i => i.key), allowDowngrade: false, installOnly: false,
+          });
+          const retryMap = new Map(retryResult.items.map(i => [i.id, i]));
+          for (let i = 0; i < outcomes.length; i++) {
+            const better = retryMap.get(outcomes[i].id);
+            if (better) outcomes[i] = better;
+          }
+        }
+      }
     }
     await host.refreshUpdates();
     setReport(outcomes);
